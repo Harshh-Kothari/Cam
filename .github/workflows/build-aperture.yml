@@ -21,6 +21,22 @@ jobs:
         run: |
           echo '7298de747d0f5515df9e492f689194efa1e22b7dea914440ba8bef699f74ac2a  Aperture-v0.6-build-ready.zip' | sha256sum -c -
           unzip -q Aperture-v0.6-build-ready.zip -d source
+      - name: Apply v0.6 Kotlin compilation fixes
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("app/src/main/java/com/aperture/director")
+          p = root / "MainActivity.kt"
+          s = p.read_text()
+          old = "import androidx.camera.core.*\n"
+          assert s.count(old) == 1
+          p.write_text(s.replace(old, old + "import androidx.camera.core.Camera\n"))
+          p = root / "StudioUi.kt"
+          s = p.read_text()
+          old = "val base=height-dp(context,9);"
+          assert s.count(old) == 1
+          p.write_text(s.replace(old, "val base=(height-dp(context,9)).toFloat();"))
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
